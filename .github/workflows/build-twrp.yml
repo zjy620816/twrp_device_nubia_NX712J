@@ -117,8 +117,10 @@ jobs:
           set -euo pipefail
           # GitHub-hosted runners have ~15.6 GiB RAM but TWRP/AOSP 14.1
           # soong_build needs more than 16 GiB. Without swap the runner is
-          # OOM-killed right after "soong_build" is linked.
-          sudo fallocate -l 8G /swapfile
+          # OOM-killed right after "soong_build" is linked. 8G let it pass
+          # soong_build but compile jobs were still killed; use 12G and
+          # build with -j2 below.
+          sudo fallocate -l 12G /swapfile
           sudo chmod 600 /swapfile
           sudo mkswap /swapfile
           sudo swapon /swapfile
@@ -138,7 +140,10 @@ jobs:
           export TZ=UTC
           source build/envsetup.sh
           lunch "twrp_${TWRP_DEVICE}-${TWRP_RELEASE}-eng"
-          mka recoveryimage -j"$(nproc --all)"
+          # 16GB-hosted runner + 12GB swap: keep peak RAM of parallel clang
+          # jobs in check. Three or more jobs pushed the runner over the
+          # limit during the first -j4 attempts.
+          mka recoveryimage -j2
 
       - name: Package artifact
         run: |
