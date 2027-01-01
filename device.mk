@@ -22,3 +22,9 @@ PRODUCT_TARGET_VNDK_VERSION := 33
 
 # Dynamic partitions (super)
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
+
+# recovery.img is ramdisk-only on NX712J (the GKI kernel lives in boot.img), so
+# there is no kernel in our recovery build to extract configs/release from.
+# Disable the OTA kernel VINTF requirement check to avoid check_vintf_all
+# trying to parse TARGET_PREBUILT_KERNEL (the empty placeholder).
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
