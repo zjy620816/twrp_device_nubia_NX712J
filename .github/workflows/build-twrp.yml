@@ -101,7 +101,9 @@ jobs:
       - name: Build TWRP recovery image
         timeout-minutes: 240
         run: |
-          set -euo pipefail
+          # NOTE: do not use `set -u` here: AOSP's build/envsetup.sh reads
+          # unset variables such as TOP and would abort with `unbound variable`.
+          set -eo pipefail
           cd "$TWRP_SRC"
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
