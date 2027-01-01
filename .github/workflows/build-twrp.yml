@@ -32,6 +32,7 @@ jobs:
       DEVICE_TREE: ${{ github.workspace }}/device_tree
       TWRP_BRANCH: twrp-14.1
       TWRP_DEVICE: NX712J
+      TWRP_RELEASE: ap2a
 
     steps:
       - name: Checkout device tree
@@ -81,6 +82,15 @@ jobs:
           repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git \
             -b "$TWRP_BRANCH" --depth=1
           repo sync -c -j"$(nproc --all)" --force-sync --no-clone-bundle --no-tags
+          # twrp-14.1 is based on AOSP android-14.0.0_r67, whose only release
+          # config is "ap2a". Fail early with a clear message if the
+          # platform/build/release project is missing.
+          if [ ! -f build/release/release_config_map.mk ]; then
+            echo "::error::build/release/release_config_map.mk is missing from the TWRP sync"
+            ls -la build || true
+            exit 1
+          fi
+          grep -n "declare-release-config" build/release/release_config_map.mk || true
           df -h
 
       - name: Install NX712J device tree
@@ -109,7 +119,7 @@ jobs:
           export LC_ALL=C
           export TZ=UTC
           source build/envsetup.sh
-          lunch "twrp_${TWRP_DEVICE}-eng"
+          lunch "twrp_${TWRP_DEVICE}-${TWRP_RELEASE}-eng"
           mka recoveryimage -j"$(nproc --all)"
 
       - name: Package artifact
