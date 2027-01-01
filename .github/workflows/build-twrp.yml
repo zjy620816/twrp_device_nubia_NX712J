@@ -112,6 +112,20 @@ jobs:
           chmod 0755 "$TWRP_SRC/device/nubia/NX712J/recovery/root/system/bin/init.recovery.adsp.sh"
           ls -la "$TWRP_SRC/device/nubia/NX712J"
 
+      - name: Add swap space for soong_build
+        run: |
+          set -euo pipefail
+          # GitHub-hosted runners have ~15.6 GiB RAM but TWRP/AOSP 14.1
+          # soong_build needs more than 16 GiB. Without swap the runner is
+          # OOM-killed right after "soong_build" is linked.
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          sudo sysctl vm.swappiness=60
+          free -h
+          df -h /
+
       - name: Build TWRP recovery image
         timeout-minutes: 240
         run: |
