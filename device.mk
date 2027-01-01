@@ -22,6 +22,3 @@ PRODUCT_TARGET_VNDK_VERSION := 33
 
 # Dynamic partitions (super)
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
-
-# Soong namespaces
-PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)

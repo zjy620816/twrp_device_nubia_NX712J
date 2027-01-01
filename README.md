@@ -43,6 +43,14 @@
 
 > 如果 `ubuntu-22.04` runner 已下线，把 `.github/workflows/build-twrp.yml` 里的 `runs-on` 改为 `ubuntu-24.04` 并重试即可。
 
+在本地 Linux 环境复现时，TWRP 14.1 的 lunch 目标必须写成三段式（`product-release-variant`）。本设备树配合 `android-14.0.0_r67` 使用的命令是：
+
+```bash
+source build/envsetup.sh
+lunch twrp_NX712J-ap2a-eng
+mka recoveryimage -j"$(nproc --all)"
+```
+
 ## 刷入前准备
 
 1. 手机电量 ≥ 50%，数据已备份。**解锁 Bootloader 会清空数据**；根据社区文档，Z50 Ultra 需要先升级到官方 Android 15 基线再用 9008 写入工程 `abl`/`frp` 解锁（见 [geekdex/rom-docs 解锁教程](https://github.com/geekdex/rom-docs/blob/main/devices/nx712j/unlock-bootloader.md)）。这里只讨论已解锁设备。
