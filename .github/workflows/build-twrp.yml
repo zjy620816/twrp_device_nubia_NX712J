@@ -110,6 +110,15 @@ jobs:
           mkdir -p "$TWRP_SRC/device/nubia/NX712J/prebuilt"
           : > "$TWRP_SRC/device/nubia/NX712J/prebuilt/kernel_empty"
           chmod 0755 "$TWRP_SRC/device/nubia/NX712J/recovery/root/system/bin/init.recovery.adsp.sh"
+          # logd/logcat inside recovery needs /system/etc/task_profiles.json.
+          # The TWRP ramdisk rule also wants to copy it from the product out
+          # directory; put a copy in recovery/root as well (same as other
+          # working TWRP 14.1 trees do).
+          TASK_PROFILES="$TWRP_SRC/system/core/libprocessgroup/profiles/task_profiles.json"
+          if [ -f "$TASK_PROFILES" ]; then
+            mkdir -p "$TWRP_SRC/device/nubia/NX712J/recovery/root/system/etc"
+            cp -v "$TASK_PROFILES" "$TWRP_SRC/device/nubia/NX712J/recovery/root/system/etc/task_profiles.json"
+          fi
           ls -la "$TWRP_SRC/device/nubia/NX712J"
 
       - name: Add swap space for soong_build
@@ -140,6 +149,17 @@ jobs:
           export TZ=UTC
           source build/envsetup.sh
           lunch "twrp_${TWRP_DEVICE}-${TWRP_RELEASE}-eng"
+          # Workaround for the TWRP 14.1 twrp_ramdisk rule: it copies
+          # out/target/product/<device>/system/etc/task_profiles.json without
+          # reliably declaring it as a Ninja prerequisite. Build the module
+          # first, then install a source-tree fallback if it is still absent.
+          mka task_profiles.json -j2 || true
+          PRODUCT_OUT="$TWRP_SRC/out/target/product/$TWRP_DEVICE"
+          if [ ! -f "$PRODUCT_OUT/system/etc/task_profiles.json" ]; then
+            mkdir -p "$PRODUCT_OUT/system/etc"
+            cp "$TWRP_SRC/system/core/libprocessgroup/profiles/task_profiles.json" \
+              "$PRODUCT_OUT/system/etc/task_profiles.json"
+          fi
           # 16GB-hosted runner + 12GB swap: keep peak RAM of parallel clang
           # jobs in check. Three or more jobs pushed the runner over the
           # limit during the first -j4 attempts.
